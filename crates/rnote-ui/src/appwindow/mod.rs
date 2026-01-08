@@ -322,13 +322,13 @@ impl RnAppWindow {
         }
         if let Some(hide_undo) = widget_flags.hide_undo {
             self.overlays()
-                .penpicker()
+                .colorpicker()
                 .undo_button()
                 .set_sensitive(!hide_undo);
         }
         if let Some(hide_redo) = widget_flags.hide_redo {
             self.overlays()
-                .penpicker()
+                .colorpicker()
                 .redo_button()
                 .set_sensitive(!hide_redo);
         }
@@ -727,11 +727,11 @@ impl RnAppWindow {
             let visual_debug = self.engine_config().read().visual_debug;
 
             self.overlays()
-                .penpicker()
+                .colorpicker()
                 .undo_button()
                 .set_sensitive(can_undo);
             self.overlays()
-                .penpicker()
+                .colorpicker()
                 .redo_button()
                 .set_sensitive(can_redo);
             self.main_header()
@@ -745,7 +745,7 @@ impl RnAppWindow {
             // Current pen
             match pen_style {
                 PenStyle::Brush => {
-                    self.overlays().penpicker().brush_toggle().set_active(true);
+                    self.overlays().colorpicker().brush_toggle().set_active(true);
                     self.overlays()
                         .penssidebar()
                         .sidebar_stack()
@@ -817,7 +817,7 @@ impl RnAppWindow {
                     }
                 }
                 PenStyle::Shaper => {
-                    self.overlays().penpicker().shaper_toggle().set_active(true);
+                    self.overlays().colorpicker().shaper_toggle().set_active(true);
                     self.overlays()
                         .penssidebar()
                         .sidebar_stack()
@@ -877,7 +877,7 @@ impl RnAppWindow {
                 }
                 PenStyle::Typewriter => {
                     self.overlays()
-                        .penpicker()
+                        .colorpicker()
                         .typewriter_toggle()
                         .set_active(true);
                     self.overlays()
@@ -897,7 +897,7 @@ impl RnAppWindow {
                         .set_stroke_color(gdk::RGBA::from_compose_color(text_color));
                 }
                 PenStyle::Eraser => {
-                    self.overlays().penpicker().eraser_toggle().set_active(true);
+                    self.overlays().colorpicker().eraser_toggle().set_active(true);
                     self.overlays()
                         .penssidebar()
                         .sidebar_stack()
@@ -905,7 +905,7 @@ impl RnAppWindow {
                 }
                 PenStyle::Selector => {
                     self.overlays()
-                        .penpicker()
+                        .colorpicker()
                         .selector_toggle()
                         .set_active(true);
                     self.overlays()
@@ -914,7 +914,7 @@ impl RnAppWindow {
                         .set_visible_child_name("selector_page");
                 }
                 PenStyle::Tools => {
-                    self.overlays().penpicker().tools_toggle().set_active(true);
+                    self.overlays().colorpicker().tools_toggle().set_active(true);
                     self.overlays()
                         .penssidebar()
                         .sidebar_stack()

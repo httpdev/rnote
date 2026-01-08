@@ -1,0 +1,720 @@
+From 3d376b5e8c9351f8f75e6f8bea55ef8c315d5635 Mon Sep 17 00:00:00 2001
+From: Jan Lellmann <Jan.Lellmann@web.de>
+Date: Wed, 7 Jan 2026 22:52:20 +0100
+Subject: [PATCH 2/2] move penpicker into colorpicker
+
+---
+ crates/rnote-ui/data/ui/colorpicker.ui   | 129 ++++++++++++++++++++++-
+ crates/rnote-ui/data/ui/penpicker.ui     | 101 +-----------------
+ crates/rnote-ui/src/appwindow/imp.rs     |   2 +-
+ crates/rnote-ui/src/appwindow/mod.rs     |  20 ++--
+ crates/rnote-ui/src/colorpicker/mod.rs   | 120 +++++++++++++++++++++
+ crates/rnote-ui/src/overlays.rs          |   3 -
+ crates/rnote-ui/src/penpicker.rs         | 122 +--------------------
+ crates/rnote-ui/src/settingspanel/mod.rs |   2 +-
+ 8 files changed, 260 insertions(+), 239 deletions(-)
+
+diff --git a/crates/rnote-ui/data/ui/colorpicker.ui b/crates/rnote-ui/data/ui/colorpicker.ui
+index 80828b0f..eff3fdd3 100644
+--- a/crates/rnote-ui/data/ui/colorpicker.ui
++++ b/crates/rnote-ui/data/ui/colorpicker.ui
+@@ -15,7 +15,89 @@
+         <property name="orientation">horizontal</property>
+         <property name="spacing">6</property>
+         <child>
+-          <object class="GtkBox" id="active_colors_box">
++          <object class="GtkBox" id="pen_buttons_box">
++            <property name="spacing">6</property>
++            <property name="homogeneous">true</property>
++            <child>
++              <object class="GtkToggleButton" id="brush_toggle">
++                <property name="icon_name">pen-brush-symbolic</property>
++                <property name="tooltip_text" translatable="yes">Brush</property>
++                <property name="hexpand">true</property>
++                <style>
++                  <class name="flat" />
++                </style>
++              </object>
++            </child>
++            <child>
++              <object class="GtkToggleButton" id="shaper_toggle">
++                <property name="icon_name">pen-shaper-symbolic</property>
++                <property name="tooltip_text" translatable="yes">Shaper</property>
++                <property name="hexpand">true</property>
++                <property name="group">brush_toggle</property>
++                <style>
++                  <class name="flat" />
++                </style>
++              </object>
++            </child>
++            <child>
++              <object class="GtkToggleButton" id="typewriter_toggle">
++                <property name="icon_name">pen-typewriter-symbolic</property>
++                <property name="tooltip_text" translatable="yes">Typewriter</property>
++                <property name="hexpand">true</property>
++                <property name="group">brush_toggle</property>
++                <style>
++                  <class name="flat" />
++                </style>
++              </object>
++            </child>
++            <child>
++              <object class="GtkToggleButton" id="eraser_toggle">
++                <property name="icon_name">pen-eraser-symbolic</property>
++                <property name="tooltip_text" translatable="yes">Eraser</property>
++                <property name="hexpand">true</property>
++                <property name="group">brush_toggle</property>
++                <style>
++                  <class name="flat" />
++                </style>
++              </object>
++            </child>
++            <child>
++              <object class="GtkToggleButton" id="selector_toggle">
++                <property name="icon_name">pen-selector-symbolic</property>
++                <property name="tooltip_text" translatable="yes">Selector</property>
++                <property name="hexpand">true</property>
++                <property name="group">brush_toggle</property>
++                <style>
++                  <class name="flat" />
++                </style>
++              </object>
++            </child>
++            <child>
++              <object class="GtkToggleButton" id="tools_toggle">
++                <property name="icon_name">pen-tools-symbolic</property>
++                <property name="tooltip_text" translatable="yes">Tools</property>
++                <property name="hexpand">true</property>
++                <property name="group">brush_toggle</property>
++                <style>
++                  <class name="flat" />
++                </style>
++              </object>
++            </child>
++          </object>
++        </child>
++        <child>
++          <object class="GtkSeparator">
++            <property name="orientation">vertical</property>
++            <property name="valign">fill</property>
++          </object>
++        </child>
++        <child>
++          <object class="GtkBox" id="active_content_middle">
++            <property name="hexpand">true</property>
++            <property name="orientation">horizontal</property>
++            <property name="spacing">6</property>
++            <child>
++              <object class="GtkBox" id="active_colors_box">
+             <property name="spacing">3</property>
+             <child>
+               <object class="RnColorPad" id="stroke_color_pad">
+@@ -81,13 +163,52 @@
+               </object>
+             </child>
+           </object>
++        </child>
++            <child>
++              <object class="GtkButton" id="colordialog_button">
++                <property name="icon-name">preferences-color-symbolic</property>
++                <style>
++                  <class name="flat" />
++                </style>
++              </object>
++            </child>
++          </object>
+         </child>
+         <child>
+-          <object class="GtkButton" id="colordialog_button">
+-            <property name="icon-name">preferences-color-symbolic</property>
++          <object class="GtkSeparator">
++            <property name="orientation">vertical</property>
++            <property name="valign">fill</property>
++          </object>
++        </child>
++        <child>
++          <object class="GtkBox" id="undo_redo_box">
++            <property name="spacing">3</property>
++            <property name="homogeneous">true</property>
+             <style>
+-              <class name="flat" />
++              <class name="linked" />
+             </style>
++            <child>
++              <object class="GtkButton" id="undo_button">
++                <property name="sensitive">false</property>
++                <property name="icon_name">edit-undo-symbolic</property>
++                <property name="tooltip_text" translatable="yes">Undo</property>
++                <property name="action-name">win.undo</property>
++                <style>
++                  <class name="flat" />
++                </style>
++              </object>
++            </child>
++            <child>
++              <object class="GtkButton" id="redo_button">
++                <property name="sensitive">false</property>
++                <property name="icon_name">edit-redo-symbolic</property>
++                <property name="tooltip_text" translatable="yes">Redo</property>
++                <property name="action-name">win.redo</property>
++                <style>
++                  <class name="flat" />
++                </style>
++              </object>
++            </child>
+           </object>
+         </child>
+       </object>
+diff --git a/crates/rnote-ui/data/ui/penpicker.ui b/crates/rnote-ui/data/ui/penpicker.ui
+index 587c919c..5ef85459 100644
+--- a/crates/rnote-ui/data/ui/penpicker.ui
++++ b/crates/rnote-ui/data/ui/penpicker.ui
+@@ -10,106 +10,7 @@
+     <child>
+       <object class="GtkBox">
+         <property name="spacing">6</property>
+-        <property name="width-request">350</property>
+-        <property name="homogeneous">true</property>
+-        <child>
+-          <object class="GtkToggleButton" id="brush_toggle">
+-            <property name="icon_name">pen-brush-symbolic</property>
+-            <property name="tooltip_text" translatable="yes">Brush</property>
+-            <property name="hexpand">true</property>
+-            <style>
+-              <class name="flat" />
+-            </style>
+-          </object>
+-        </child>
+-        <child>
+-          <object class="GtkToggleButton" id="shaper_toggle">
+-            <property name="icon_name">pen-shaper-symbolic</property>
+-            <property name="tooltip_text" translatable="yes">Shaper</property>
+-            <property name="hexpand">true</property>
+-            <property name="group">brush_toggle</property>
+-            <style>
+-              <class name="flat" />
+-            </style>
+-          </object>
+-        </child>
+-        <child>
+-          <object class="GtkToggleButton" id="typewriter_toggle">
+-            <property name="icon_name">pen-typewriter-symbolic</property>
+-            <property name="tooltip_text" translatable="yes">Typewriter</property>
+-            <property name="hexpand">true</property>
+-            <property name="group">brush_toggle</property>
+-            <style>
+-              <class name="flat" />
+-            </style>
+-          </object>
+-        </child>
+-        <child>
+-          <object class="GtkToggleButton" id="eraser_toggle">
+-            <property name="icon_name">pen-eraser-symbolic</property>
+-            <property name="tooltip_text" translatable="yes">Eraser</property>
+-            <property name="hexpand">true</property>
+-            <property name="group">brush_toggle</property>
+-            <style>
+-              <class name="flat" />
+-            </style>
+-          </object>
+-        </child>
+-        <child>
+-          <object class="GtkToggleButton" id="selector_toggle">
+-            <property name="icon_name">pen-selector-symbolic</property>
+-            <property name="tooltip_text" translatable="yes">Selector</property>
+-            <property name="hexpand">true</property>
+-            <property name="group">brush_toggle</property>
+-            <style>
+-              <class name="flat" />
+-            </style>
+-          </object>
+-        </child>
+-        <child>
+-          <object class="GtkToggleButton" id="tools_toggle">
+-            <property name="icon_name">pen-tools-symbolic</property>
+-            <property name="tooltip_text" translatable="yes">Tools</property>
+-            <property name="hexpand">true</property>
+-            <property name="group">brush_toggle</property>
+-            <style>
+-              <class name="flat" />
+-            </style>
+-          </object>
+-        </child>
+-      </object>
+-    </child>
+-    <child>
+-      <object class="GtkSeparator"></object>
+-    </child>
+-    <child>
+-      <object class="GtkBox">
+-        <property name="homogeneous">true</property>
+-        <style>
+-          <class name="linked" />
+-        </style>
+-        <child>
+-          <object class="GtkButton" id="undo_button">
+-            <property name="sensitive">false</property>
+-            <property name="icon_name">edit-undo-symbolic</property>
+-            <property name="tooltip_text" translatable="yes">Undo</property>
+-            <property name="action-name">win.undo</property>
+-            <style>
+-              <class name="flat" />
+-            </style>
+-          </object>
+-        </child>
+-        <child>
+-          <object class="GtkButton" id="redo_button">
+-            <property name="sensitive">false</property>
+-            <property name="icon_name">edit-redo-symbolic</property>
+-            <property name="tooltip_text" translatable="yes">Redo</property>
+-            <property name="action-name">win.redo</property>
+-            <style>
+-              <class name="flat" />
+-            </style>
+-          </object>
+-        </child>
++        <property name="width-request">0</property>
+       </object>
+     </child>
+   </template>
+diff --git a/crates/rnote-ui/src/appwindow/imp.rs b/crates/rnote-ui/src/appwindow/imp.rs
+index c2da89c1..f3d521de 100644
+--- a/crates/rnote-ui/src/appwindow/imp.rs
++++ b/crates/rnote-ui/src/appwindow/imp.rs
+@@ -294,8 +294,8 @@ impl ObjectImpl for RnAppWindow {
+                 let focus_mode: bool = value.get().expect("The value needs to be of type `bool`");
+                 self.focus_mode.replace(focus_mode);
+ 
+-                self.overlays.penpicker().set_visible(!focus_mode);
+                 self.overlays.colorpicker().set_visible(!focus_mode);
++                self.overlays.penpicker().set_visible(false);
+                 self.overlays.sidebar_box().set_visible(!focus_mode);
+             }
+             "devel-mode" => {
+diff --git a/crates/rnote-ui/src/appwindow/mod.rs b/crates/rnote-ui/src/appwindow/mod.rs
+index 88d89f1d..f2dddcab 100644
+--- a/crates/rnote-ui/src/appwindow/mod.rs
++++ b/crates/rnote-ui/src/appwindow/mod.rs
+@@ -322,13 +322,13 @@ impl RnAppWindow {
+         }
+         if let Some(hide_undo) = widget_flags.hide_undo {
+             self.overlays()
+-                .penpicker()
++                .colorpicker()
+                 .undo_button()
+                 .set_sensitive(!hide_undo);
+         }
+         if let Some(hide_redo) = widget_flags.hide_redo {
+             self.overlays()
+-                .penpicker()
++                .colorpicker()
+                 .redo_button()
+                 .set_sensitive(!hide_redo);
+         }
+@@ -727,11 +727,11 @@ impl RnAppWindow {
+             let visual_debug = self.engine_config().read().visual_debug;
+ 
+             self.overlays()
+-                .penpicker()
++                .colorpicker()
+                 .undo_button()
+                 .set_sensitive(can_undo);
+             self.overlays()
+-                .penpicker()
++                .colorpicker()
+                 .redo_button()
+                 .set_sensitive(can_redo);
+             self.main_header()
+@@ -745,7 +745,7 @@ impl RnAppWindow {
+             // Current pen
+             match pen_style {
+                 PenStyle::Brush => {
+-                    self.overlays().penpicker().brush_toggle().set_active(true);
++                    self.overlays().colorpicker().brush_toggle().set_active(true);
+                     self.overlays()
+                         .penssidebar()
+                         .sidebar_stack()
+@@ -817,7 +817,7 @@ impl RnAppWindow {
+                     }
+                 }
+                 PenStyle::Shaper => {
+-                    self.overlays().penpicker().shaper_toggle().set_active(true);
++                    self.overlays().colorpicker().shaper_toggle().set_active(true);
+                     self.overlays()
+                         .penssidebar()
+                         .sidebar_stack()
+@@ -877,7 +877,7 @@ impl RnAppWindow {
+                 }
+                 PenStyle::Typewriter => {
+                     self.overlays()
+-                        .penpicker()
++                        .colorpicker()
+                         .typewriter_toggle()
+                         .set_active(true);
+                     self.overlays()
+@@ -897,7 +897,7 @@ impl RnAppWindow {
+                         .set_stroke_color(gdk::RGBA::from_compose_color(text_color));
+                 }
+                 PenStyle::Eraser => {
+-                    self.overlays().penpicker().eraser_toggle().set_active(true);
++                    self.overlays().colorpicker().eraser_toggle().set_active(true);
+                     self.overlays()
+                         .penssidebar()
+                         .sidebar_stack()
+@@ -905,7 +905,7 @@ impl RnAppWindow {
+                 }
+                 PenStyle::Selector => {
+                     self.overlays()
+-                        .penpicker()
++                        .colorpicker()
+                         .selector_toggle()
+                         .set_active(true);
+                     self.overlays()
+@@ -914,7 +914,7 @@ impl RnAppWindow {
+                         .set_visible_child_name("selector_page");
+                 }
+                 PenStyle::Tools => {
+-                    self.overlays().penpicker().tools_toggle().set_active(true);
++                    self.overlays().colorpicker().tools_toggle().set_active(true);
+                     self.overlays()
+                         .penssidebar()
+                         .sidebar_stack()
+diff --git a/crates/rnote-ui/src/colorpicker/mod.rs b/crates/rnote-ui/src/colorpicker/mod.rs
+index bc620742..ed6bc70d 100644
+--- a/crates/rnote-ui/src/colorpicker/mod.rs
++++ b/crates/rnote-ui/src/colorpicker/mod.rs
+@@ -15,6 +15,7 @@ use gtk4::{
+ use once_cell::sync::Lazy;
+ use rnote_compose::{Color, color};
+ use rnote_engine::ext::GdkRGBAExt;
++use rnote_engine::pens::PenStyle;
+ use std::cell::RefCell;
+ use tracing::debug;
+ 
+@@ -57,6 +58,22 @@ mod imp {
+         #[template_child]
+         pub(crate) colordialog_button: TemplateChild<Button>,
+         #[template_child]
++        pub(crate) brush_toggle: TemplateChild<gtk4::ToggleButton>,
++        #[template_child]
++        pub(crate) shaper_toggle: TemplateChild<gtk4::ToggleButton>,
++        #[template_child]
++        pub(crate) typewriter_toggle: TemplateChild<gtk4::ToggleButton>,
++        #[template_child]
++        pub(crate) eraser_toggle: TemplateChild<gtk4::ToggleButton>,
++        #[template_child]
++        pub(crate) selector_toggle: TemplateChild<gtk4::ToggleButton>,
++        #[template_child]
++        pub(crate) tools_toggle: TemplateChild<gtk4::ToggleButton>,
++        #[template_child]
++        pub(crate) undo_button: TemplateChild<Button>,
++        #[template_child]
++        pub(crate) redo_button: TemplateChild<Button>,
++        #[template_child]
+         pub(crate) active_color_label: TemplateChild<Label>,
+     }
+ 
+@@ -83,6 +100,14 @@ mod imp {
+                 setter_8: TemplateChild::default(),
+                 setter_9: TemplateChild::default(),
+                 colordialog_button: TemplateChild::default(),
++                brush_toggle: TemplateChild::default(),
++                shaper_toggle: TemplateChild::default(),
++                typewriter_toggle: TemplateChild::default(),
++                eraser_toggle: TemplateChild::default(),
++                selector_toggle: TemplateChild::default(),
++                tools_toggle: TemplateChild::default(),
++                undo_button: TemplateChild::default(),
++                redo_button: TemplateChild::default(),
+                 active_color_label: TemplateChild::default(),
+             }
+         }
+@@ -491,7 +516,41 @@ impl RnColorPicker {
+         self.imp().active_color_label.get()
+     }
+ 
++    pub(crate) fn brush_toggle(&self) -> gtk4::ToggleButton {
++        self.imp().brush_toggle.get()
++    }
++
++    pub(crate) fn shaper_toggle(&self) -> gtk4::ToggleButton {
++        self.imp().shaper_toggle.get()
++    }
++
++    pub(crate) fn typewriter_toggle(&self) -> gtk4::ToggleButton {
++        self.imp().typewriter_toggle.get()
++    }
++
++    pub(crate) fn eraser_toggle(&self) -> gtk4::ToggleButton {
++        self.imp().eraser_toggle.get()
++    }
++
++    pub(crate) fn selector_toggle(&self) -> gtk4::ToggleButton {
++        self.imp().selector_toggle.get()
++    }
++
++    pub(crate) fn tools_toggle(&self) -> gtk4::ToggleButton {
++        self.imp().tools_toggle.get()
++    }
++
++    pub(crate) fn undo_button(&self) -> Button {
++        self.imp().undo_button.get()
++    }
++
++    pub(crate) fn redo_button(&self) -> Button {
++        self.imp().redo_button.get()
++    }
++
+     pub(crate) fn init(&self, appwindow: &RnAppWindow) {
++        let imp = self.imp();
++
+         self.imp().colordialog_button.connect_clicked(
+             clone!(#[weak(rename_to=colorpicker)] self, #[weak] appwindow , move |_| {
+                 if colorpicker.imp().color_dialog.upgrade().is_some() {
+@@ -521,6 +580,67 @@ impl RnColorPicker {
+                 }
+             }),
+         );
++
++        // Pen toggles: set the global pen style when toggled
++        imp.brush_toggle.connect_toggled(clone!(
++            #[weak]
++            appwindow,
++            move |brush_toggle| {
++                if brush_toggle.is_active() {
++                    appwindow.set_pen_style(PenStyle::Brush);
++                }
++            }
++        ));
++
++        imp.shaper_toggle.connect_toggled(clone!(
++            #[weak]
++            appwindow,
++            move |shaper_toggle| {
++                if shaper_toggle.is_active() {
++                    appwindow.set_pen_style(PenStyle::Shaper);
++                }
++            }
++        ));
++
++        imp.typewriter_toggle.connect_toggled(clone!(
++            #[weak]
++            appwindow,
++            move |typewriter_toggle| {
++                if typewriter_toggle.is_active() {
++                    appwindow.set_pen_style(PenStyle::Typewriter);
++                }
++            }
++        ));
++
++        imp.eraser_toggle.connect_toggled(clone!(
++            #[weak]
++            appwindow,
++            move |eraser_toggle| {
++                if eraser_toggle.is_active() {
++                    appwindow.set_pen_style(PenStyle::Eraser);
++                }
++            }
++        ));
++
++        imp.selector_toggle.connect_toggled(clone!(
++            #[weak]
++            appwindow,
++            move |selector_toggle| {
++                if selector_toggle.is_active() {
++                    appwindow.set_pen_style(PenStyle::Selector);
++                }
++            }
++        ));
++
++        imp.tools_toggle.connect_toggled(clone!(
++            #[weak]
++            appwindow,
++            move |tools_toggle| {
++                if tools_toggle.is_active() {
++                    appwindow.set_pen_style(PenStyle::Tools);
++                }
++            }
++        ));
+     }
+ 
+     fn set_color_active_setter(&self, color: gdk::RGBA) {
+diff --git a/crates/rnote-ui/src/overlays.rs b/crates/rnote-ui/src/overlays.rs
+index d494c786..9e355c4d 100644
+--- a/crates/rnote-ui/src/overlays.rs
++++ b/crates/rnote-ui/src/overlays.rs
+@@ -76,8 +76,6 @@ mod imp {
+         fn setup_toolbar_overlay(&self) {
+             self.toolbar_overlay
+                 .set_measure_overlay(&*self.colorpicker, true);
+-            self.toolbar_overlay
+-                .set_measure_overlay(&*self.penpicker, true);
+             self.toolbar_overlay
+                 .set_measure_overlay(&*self.sidebar_box, true);
+         }
+@@ -140,7 +138,6 @@ impl RnOverlays {
+         let imp = self.imp();
+         imp.colorpicker.get().init(appwindow);
+         imp.penssidebar.get().init(appwindow);
+-        imp.penpicker.get().init(appwindow);
+         imp.penssidebar.get().brush_page().init(appwindow);
+         imp.penssidebar.get().shaper_page().init(appwindow);
+         imp.penssidebar.get().typewriter_page().init(appwindow);
+diff --git a/crates/rnote-ui/src/penpicker.rs b/crates/rnote-ui/src/penpicker.rs
+index 52b14502..72748efa 100644
+--- a/crates/rnote-ui/src/penpicker.rs
++++ b/crates/rnote-ui/src/penpicker.rs
+@@ -1,34 +1,12 @@
+ // Imports
+-use crate::RnAppWindow;
+-use gtk4::{
+-    Button, CompositeTemplate, TemplateChild, ToggleButton, Widget, glib, glib::clone, prelude::*,
+-    subclass::prelude::*,
+-};
+-use rnote_engine::pens::PenStyle;
++use gtk4::{CompositeTemplate, Widget, glib, prelude::*, subclass::prelude::*};
+ 
+ mod imp {
+     use super::*;
+ 
+     #[derive(Default, Debug, CompositeTemplate)]
+     #[template(resource = "/com/github/flxzt/rnote/ui/penpicker.ui")]
+-    pub(crate) struct RnPenPicker {
+-        #[template_child]
+-        pub(crate) brush_toggle: TemplateChild<ToggleButton>,
+-        #[template_child]
+-        pub(crate) shaper_toggle: TemplateChild<ToggleButton>,
+-        #[template_child]
+-        pub(crate) typewriter_toggle: TemplateChild<ToggleButton>,
+-        #[template_child]
+-        pub(crate) eraser_toggle: TemplateChild<ToggleButton>,
+-        #[template_child]
+-        pub(crate) selector_toggle: TemplateChild<ToggleButton>,
+-        #[template_child]
+-        pub(crate) tools_toggle: TemplateChild<ToggleButton>,
+-        #[template_child]
+-        pub(crate) undo_button: TemplateChild<Button>,
+-        #[template_child]
+-        pub(crate) redo_button: TemplateChild<Button>,
+-    }
++    pub(crate) struct RnPenPicker {}
+ 
+     #[glib::object_subclass]
+     impl ObjectSubclass for RnPenPicker {
+@@ -73,100 +51,4 @@ impl RnPenPicker {
+     pub(crate) fn new() -> Self {
+         glib::Object::new()
+     }
+-
+-    pub(crate) fn brush_toggle(&self) -> ToggleButton {
+-        self.imp().brush_toggle.get()
+-    }
+-
+-    pub(crate) fn shaper_toggle(&self) -> ToggleButton {
+-        self.imp().shaper_toggle.get()
+-    }
+-
+-    pub(crate) fn typewriter_toggle(&self) -> ToggleButton {
+-        self.imp().typewriter_toggle.get()
+-    }
+-
+-    pub(crate) fn eraser_toggle(&self) -> ToggleButton {
+-        self.imp().eraser_toggle.get()
+-    }
+-
+-    pub(crate) fn selector_toggle(&self) -> ToggleButton {
+-        self.imp().selector_toggle.get()
+-    }
+-
+-    pub(crate) fn tools_toggle(&self) -> ToggleButton {
+-        self.imp().tools_toggle.get()
+-    }
+-
+-    pub(crate) fn undo_button(&self) -> Button {
+-        self.imp().undo_button.get()
+-    }
+-
+-    pub(crate) fn redo_button(&self) -> Button {
+-        self.imp().redo_button.get()
+-    }
+-
+-    pub(crate) fn init(&self, appwindow: &RnAppWindow) {
+-        let imp = self.imp();
+-
+-        imp.brush_toggle.connect_toggled(clone!(
+-            #[weak]
+-            appwindow,
+-            move |brush_toggle| {
+-                if brush_toggle.is_active() {
+-                    appwindow.set_pen_style(PenStyle::Brush);
+-                }
+-            }
+-        ));
+-
+-        imp.shaper_toggle.connect_toggled(clone!(
+-            #[weak]
+-            appwindow,
+-            move |shaper_toggle| {
+-                if shaper_toggle.is_active() {
+-                    appwindow.set_pen_style(PenStyle::Shaper);
+-                }
+-            }
+-        ));
+-
+-        imp.typewriter_toggle.connect_toggled(clone!(
+-            #[weak]
+-            appwindow,
+-            move |typewriter_toggle| {
+-                if typewriter_toggle.is_active() {
+-                    appwindow.set_pen_style(PenStyle::Typewriter);
+-                }
+-            }
+-        ));
+-
+-        imp.eraser_toggle.get().connect_toggled(clone!(
+-            #[weak]
+-            appwindow,
+-            move |eraser_toggle| {
+-                if eraser_toggle.is_active() {
+-                    appwindow.set_pen_style(PenStyle::Eraser);
+-                }
+-            }
+-        ));
+-
+-        imp.selector_toggle.get().connect_toggled(clone!(
+-            #[weak]
+-            appwindow,
+-            move |selector_toggle| {
+-                if selector_toggle.is_active() {
+-                    appwindow.set_pen_style(PenStyle::Selector);
+-                }
+-            }
+-        ));
+-
+-        imp.tools_toggle.get().connect_toggled(clone!(
+-            #[weak]
+-            appwindow,
+-            move |tools_toggle| {
+-                if tools_toggle.is_active() {
+-                    appwindow.set_pen_style(PenStyle::Tools);
+-                }
+-            }
+-        ));
+-    }
+ }
+diff --git a/crates/rnote-ui/src/settingspanel/mod.rs b/crates/rnote-ui/src/settingspanel/mod.rs
+index 1e0fda73..b44e70cd 100644
+--- a/crates/rnote-ui/src/settingspanel/mod.rs
++++ b/crates/rnote-ui/src/settingspanel/mod.rs
+@@ -570,7 +570,7 @@ impl RnSettingsPanel {
+         let set_overlays_margins = |appwindow: &RnAppWindow, row_active: bool| {
+             let (m1, m2) = if row_active { (18, 72) } else { (9, 63) };
+             appwindow.overlays().colorpicker().set_margin_top(m1);
+-            appwindow.overlays().penpicker().set_margin_bottom(m1);
++            appwindow.overlays().colorpicker().set_margin_bottom(m1);
+             appwindow.overlays().sidebar_box().set_margin_start(m1);
+             appwindow.overlays().sidebar_box().set_margin_end(m1);
+             appwindow.overlays().sidebar_box().set_margin_top(m2);
+-- 
+2.51.2
+

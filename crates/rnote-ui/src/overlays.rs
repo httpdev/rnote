@@ -77,8 +77,6 @@ mod imp {
             self.toolbar_overlay
                 .set_measure_overlay(&*self.colorpicker, true);
             self.toolbar_overlay
-                .set_measure_overlay(&*self.penpicker, true);
-            self.toolbar_overlay
                 .set_measure_overlay(&*self.sidebar_box, true);
         }
     }
@@ -140,7 +138,6 @@ impl RnOverlays {
         let imp = self.imp();
         imp.colorpicker.get().init(appwindow);
         imp.penssidebar.get().init(appwindow);
-        imp.penpicker.get().init(appwindow);
         imp.penssidebar.get().brush_page().init(appwindow);
         imp.penssidebar.get().shaper_page().init(appwindow);
         imp.penssidebar.get().typewriter_page().init(appwindow);

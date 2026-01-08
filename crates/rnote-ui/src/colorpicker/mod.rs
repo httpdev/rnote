@@ -15,6 +15,7 @@ use gtk4::{
 use once_cell::sync::Lazy;
 use rnote_compose::{Color, color};
 use rnote_engine::ext::GdkRGBAExt;
+use rnote_engine::pens::PenStyle;
 use std::cell::RefCell;
 use tracing::debug;
 
@@ -57,6 +58,22 @@ mod imp {
         #[template_child]
         pub(crate) colordialog_button: TemplateChild<Button>,
         #[template_child]
+        pub(crate) brush_toggle: TemplateChild<gtk4::ToggleButton>,
+        #[template_child]
+        pub(crate) shaper_toggle: TemplateChild<gtk4::ToggleButton>,
+        #[template_child]
+        pub(crate) typewriter_toggle: TemplateChild<gtk4::ToggleButton>,
+        #[template_child]
+        pub(crate) eraser_toggle: TemplateChild<gtk4::ToggleButton>,
+        #[template_child]
+        pub(crate) selector_toggle: TemplateChild<gtk4::ToggleButton>,
+        #[template_child]
+        pub(crate) tools_toggle: TemplateChild<gtk4::ToggleButton>,
+        #[template_child]
+        pub(crate) undo_button: TemplateChild<Button>,
+        #[template_child]
+        pub(crate) redo_button: TemplateChild<Button>,
+        #[template_child]
         pub(crate) active_color_label: TemplateChild<Label>,
     }
 
@@ -83,6 +100,14 @@ mod imp {
                 setter_8: TemplateChild::default(),
                 setter_9: TemplateChild::default(),
                 colordialog_button: TemplateChild::default(),
+                brush_toggle: TemplateChild::default(),
+                shaper_toggle: TemplateChild::default(),
+                typewriter_toggle: TemplateChild::default(),
+                eraser_toggle: TemplateChild::default(),
+                selector_toggle: TemplateChild::default(),
+                tools_toggle: TemplateChild::default(),
+                undo_button: TemplateChild::default(),
+                redo_button: TemplateChild::default(),
                 active_color_label: TemplateChild::default(),
             }
         }
@@ -491,7 +516,41 @@ impl RnColorPicker {
         self.imp().active_color_label.get()
     }
 
+    pub(crate) fn brush_toggle(&self) -> gtk4::ToggleButton {
+        self.imp().brush_toggle.get()
+    }
+
+    pub(crate) fn shaper_toggle(&self) -> gtk4::ToggleButton {
+        self.imp().shaper_toggle.get()
+    }
+
+    pub(crate) fn typewriter_toggle(&self) -> gtk4::ToggleButton {
+        self.imp().typewriter_toggle.get()
+    }
+
+    pub(crate) fn eraser_toggle(&self) -> gtk4::ToggleButton {
+        self.imp().eraser_toggle.get()
+    }
+
+    pub(crate) fn selector_toggle(&self) -> gtk4::ToggleButton {
+        self.imp().selector_toggle.get()
+    }
+
+    pub(crate) fn tools_toggle(&self) -> gtk4::ToggleButton {
+        self.imp().tools_toggle.get()
+    }
+
+    pub(crate) fn undo_button(&self) -> Button {
+        self.imp().undo_button.get()
+    }
+
+    pub(crate) fn redo_button(&self) -> Button {
+        self.imp().redo_button.get()
+    }
+
     pub(crate) fn init(&self, appwindow: &RnAppWindow) {
+        let imp = self.imp();
+
         self.imp().colordialog_button.connect_clicked(
             clone!(#[weak(rename_to=colorpicker)] self, #[weak] appwindow , move |_| {
                 if colorpicker.imp().color_dialog.upgrade().is_some() {
@@ -521,6 +580,67 @@ impl RnColorPicker {
                 }
             }),
         );
+
+        // Pen toggles: set the global pen style when toggled
+        imp.brush_toggle.connect_toggled(clone!(
+            #[weak]
+            appwindow,
+            move |brush_toggle| {
+                if brush_toggle.is_active() {
+                    appwindow.set_pen_style(PenStyle::Brush);
+                }
+            }
+        ));
+
+        imp.shaper_toggle.connect_toggled(clone!(
+            #[weak]
+            appwindow,
+            move |shaper_toggle| {
+                if shaper_toggle.is_active() {
+                    appwindow.set_pen_style(PenStyle::Shaper);
+                }
+            }
+        ));
+
+        imp.typewriter_toggle.connect_toggled(clone!(
+            #[weak]
+            appwindow,
+            move |typewriter_toggle| {
+                if typewriter_toggle.is_active() {
+                    appwindow.set_pen_style(PenStyle::Typewriter);
+                }
+            }
+        ));
+
+        imp.eraser_toggle.connect_toggled(clone!(
+            #[weak]
+            appwindow,
+            move |eraser_toggle| {
+                if eraser_toggle.is_active() {
+                    appwindow.set_pen_style(PenStyle::Eraser);
+                }
+            }
+        ));
+
+        imp.selector_toggle.connect_toggled(clone!(
+            #[weak]
+            appwindow,
+            move |selector_toggle| {
+                if selector_toggle.is_active() {
+                    appwindow.set_pen_style(PenStyle::Selector);
+                }
+            }
+        ));
+
+        imp.tools_toggle.connect_toggled(clone!(
+            #[weak]
+            appwindow,
+            move |tools_toggle| {
+                if tools_toggle.is_active() {
+                    appwindow.set_pen_style(PenStyle::Tools);
+                }
+            }
+        ));
     }
 
     fn set_color_active_setter(&self, color: gdk::RGBA) {

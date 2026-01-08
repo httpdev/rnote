@@ -15,7 +15,89 @@
         <property name="orientation">horizontal</property>
         <property name="spacing">6</property>
         <child>
-          <object class="GtkBox" id="active_colors_box">
+          <object class="GtkBox" id="pen_buttons_box">
+            <property name="spacing">6</property>
+            <property name="homogeneous">true</property>
+            <child>
+              <object class="GtkToggleButton" id="brush_toggle">
+                <property name="icon_name">pen-brush-symbolic</property>
+                <property name="tooltip_text" translatable="yes">Brush</property>
+                <property name="hexpand">true</property>
+                <style>
+                  <class name="flat" />
+                </style>
+              </object>
+            </child>
+            <child>
+              <object class="GtkToggleButton" id="shaper_toggle">
+                <property name="icon_name">pen-shaper-symbolic</property>
+                <property name="tooltip_text" translatable="yes">Shaper</property>
+                <property name="hexpand">true</property>
+                <property name="group">brush_toggle</property>
+                <style>
+                  <class name="flat" />
+                </style>
+              </object>
+            </child>
+            <child>
+              <object class="GtkToggleButton" id="typewriter_toggle">
+                <property name="icon_name">pen-typewriter-symbolic</property>
+                <property name="tooltip_text" translatable="yes">Typewriter</property>
+                <property name="hexpand">true</property>
+                <property name="group">brush_toggle</property>
+                <style>
+                  <class name="flat" />
+                </style>
+              </object>
+            </child>
+            <child>
+              <object class="GtkToggleButton" id="eraser_toggle">
+                <property name="icon_name">pen-eraser-symbolic</property>
+                <property name="tooltip_text" translatable="yes">Eraser</property>
+                <property name="hexpand">true</property>
+                <property name="group">brush_toggle</property>
+                <style>
+                  <class name="flat" />
+                </style>
+              </object>
+            </child>
+            <child>
+              <object class="GtkToggleButton" id="selector_toggle">
+                <property name="icon_name">pen-selector-symbolic</property>
+                <property name="tooltip_text" translatable="yes">Selector</property>
+                <property name="hexpand">true</property>
+                <property name="group">brush_toggle</property>
+                <style>
+                  <class name="flat" />
+                </style>
+              </object>
+            </child>
+            <child>
+              <object class="GtkToggleButton" id="tools_toggle">
+                <property name="icon_name">pen-tools-symbolic</property>
+                <property name="tooltip_text" translatable="yes">Tools</property>
+                <property name="hexpand">true</property>
+                <property name="group">brush_toggle</property>
+                <style>
+                  <class name="flat" />
+                </style>
+              </object>
+            </child>
+          </object>
+        </child>
+        <child>
+          <object class="GtkSeparator">
+            <property name="orientation">vertical</property>
+            <property name="valign">fill</property>
+          </object>
+        </child>
+        <child>
+          <object class="GtkBox" id="active_content_middle">
+            <property name="hexpand">true</property>
+            <property name="orientation">horizontal</property>
+            <property name="spacing">6</property>
+            <child>
+              <object class="GtkBox" id="active_colors_box">
             <property name="spacing">3</property>
             <child>
               <object class="RnColorPad" id="stroke_color_pad">
@@ -82,12 +164,51 @@
             </child>
           </object>
         </child>
+            <child>
+              <object class="GtkButton" id="colordialog_button">
+                <property name="icon-name">preferences-color-symbolic</property>
+                <style>
+                  <class name="flat" />
+                </style>
+              </object>
+            </child>
+          </object>
+        </child>
         <child>
-          <object class="GtkButton" id="colordialog_button">
-            <property name="icon-name">preferences-color-symbolic</property>
+          <object class="GtkSeparator">
+            <property name="orientation">vertical</property>
+            <property name="valign">fill</property>
+          </object>
+        </child>
+        <child>
+          <object class="GtkBox" id="undo_redo_box">
+            <property name="spacing">3</property>
+            <property name="homogeneous">true</property>
             <style>
-              <class name="flat" />
+              <class name="linked" />
             </style>
+            <child>
+              <object class="GtkButton" id="undo_button">
+                <property name="sensitive">false</property>
+                <property name="icon_name">edit-undo-symbolic</property>
+                <property name="tooltip_text" translatable="yes">Undo</property>
+                <property name="action-name">win.undo</property>
+                <style>
+                  <class name="flat" />
+                </style>
+              </object>
+            </child>
+            <child>
+              <object class="GtkButton" id="redo_button">
+                <property name="sensitive">false</property>
+                <property name="icon_name">edit-redo-symbolic</property>
+                <property name="tooltip_text" translatable="yes">Redo</property>
+                <property name="action-name">win.redo</property>
+                <style>
+                  <class name="flat" />
+                </style>
+              </object>
+            </child>
           </object>
         </child>
       </object>
