@@ -1,0 +1,36 @@
+From 95aa23851df4a2a6462cb1d71d61960c914eefcb Mon Sep 17 00:00:00 2001
+From: Jan Lellmann <Jan.Lellmann@web.de>
+Date: Tue, 6 Jan 2026 22:14:25 +0100
+Subject: [PATCH] move penpicker to top
+
+---
+ crates/rnote-ui/data/ui/overlays.ui | 8 ++++----
+ 1 file changed, 4 insertions(+), 4 deletions(-)
+
+diff --git a/crates/rnote-ui/data/ui/overlays.ui b/crates/rnote-ui/data/ui/overlays.ui
+index 350aca23..2bd21165 100644
+--- a/crates/rnote-ui/data/ui/overlays.ui
++++ b/crates/rnote-ui/data/ui/overlays.ui
+@@ -26,9 +26,9 @@
+             <property name="hexpand">false</property>
+             <property name="vexpand">false</property>
+             <property name="halign">center</property>
+-            <property name="valign">end</property>
+-            <property name="margin-top">6</property>
+-            <property name="margin-bottom">18</property>
++            <property name="valign">start</property>
++            <property name="margin-top">66</property>
++            <property name="margin-bottom">6</property>
+             <property name="margin-start">6</property>
+             <property name="margin-end">6</property>
+             <style>
+@@ -117,4 +117,4 @@
+       </object>
+     </child>
+   </template>
+-</interface>
+\ No newline at end of file
++</interface>
+-- 
+2.51.2
+
