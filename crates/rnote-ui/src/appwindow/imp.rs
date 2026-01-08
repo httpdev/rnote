@@ -31,6 +31,8 @@ pub(crate) struct RnAppWindow {
     pub(crate) focus_mode: Cell<bool>,
     pub(crate) devel_mode: Cell<bool>,
     pub(crate) visual_debug: Cell<bool>,
+    pub(crate) fullscreened: Cell<bool>,
+    pub(crate) prev_sidebar_shows: Cell<bool>,
 
     pub(crate) drawing_pad_controller: RefCell<Option<PadController>>,
     pub(crate) autosave_source_id: RefCell<Option<glib::SourceId>>,
@@ -70,6 +72,7 @@ impl Default for RnAppWindow {
             focus_mode: Cell::new(false),
             devel_mode: Cell::new(false),
             visual_debug: Cell::new(false),
+            fullscreened: Cell::new(false),
 
             drawing_pad_controller: RefCell::new(None),
             autosave_source_id: RefCell::new(None),
@@ -77,6 +80,7 @@ impl Default for RnAppWindow {
             save_in_progress: Cell::new(false),
             save_in_progress_toast: RefCell::new(None),
             close_in_progress: Cell::new(false),
+            prev_sidebar_shows: Cell::new(false),
 
             overview: TemplateChild::<adw::TabOverview>::default(),
             main_header: TemplateChild::<RnMainHeader>::default(),
@@ -178,6 +182,9 @@ impl ObjectImpl for RnAppWindow {
                 glib::ParamSpecBoolean::builder("visual-debug")
                     .default_value(false)
                     .build(),
+                glib::ParamSpecBoolean::builder("rn-fullscreen")
+                    .default_value(false)
+                    .build(),
                 glib::ParamSpecBoolean::builder("save-in-progress")
                     .default_value(false)
                     .build(),
@@ -200,6 +207,7 @@ impl ObjectImpl for RnAppWindow {
             "focus-mode" => self.focus_mode.get().to_value(),
             "devel-mode" => self.devel_mode.get().to_value(),
             "visual-debug" => self.visual_debug.get().to_value(),
+            "rn-fullscreen" => self.fullscreened.get().to_value(),
             "save-in-progress" => self.save_in_progress.get().to_value(),
             _ => unimplemented!(),
         }
@@ -325,6 +333,39 @@ impl ObjectImpl for RnAppWindow {
                 self.engine_config.write().visual_debug = visual_debug;
                 if let Some(canvas) = obj.active_tab_canvas() {
                     canvas.queue_draw();
+                }
+            }
+            "rn-fullscreen" => {
+                let fullscreened = value
+                    .get::<bool>()
+                    .expect("The value needs to be of type `bool`");
+                self.fullscreened.replace(fullscreened);
+
+                if fullscreened {
+                    // Remember and hide the split_view sidebar to avoid leaving an empty grey area.
+                    let split_view = obj.split_view();
+                    let prev_shows = split_view.shows_sidebar();
+                    self.prev_sidebar_shows.replace(prev_shows);
+                    split_view.set_show_sidebar(false);
+
+                    obj.fullscreen();
+                    // hide chrome except overlays so the overlay controls stay accessible
+                    self.main_header.get().set_visible(false);
+                    self.tabbar.get().set_visible(false);
+                    self.sidebar.get().set_visible(false);
+                } else {
+                    let split_view = obj.split_view();
+                    obj.unfullscreen();
+                    self.main_header.get().set_visible(true);
+                    self.tabbar.get().set_visible(true);
+                    // Restore the split_view sidebar show state if the split_view isn't collapsed.
+                    let prev = self.prev_sidebar_shows.get();
+                    if !split_view.is_collapsed() {
+                        split_view.set_show_sidebar(prev);
+                    } else {
+                        split_view.set_show_sidebar(false);
+                    }
+                    self.sidebar.get().set_visible(true);
                 }
             }
             "save-in-progress" => {

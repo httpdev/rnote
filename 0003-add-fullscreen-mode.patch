@@ -1,0 +1,112 @@
+From eaf7a0a82ad62ac27fb7b612c130206749339e0c Mon Sep 17 00:00:00 2001
+From: Jan Lellmann <Jan.Lellmann@web.de>
+Date: Wed, 7 Jan 2026 23:19:37 +0100
+Subject: [PATCH 3/3] add fullscreen mode
+
+---
+ crates/rnote-ui/data/ui/colorpicker.ui   | 10 ++++++++++
+ crates/rnote-ui/src/appwindow/actions.rs |  2 +-
+ crates/rnote-ui/src/appwindow/imp.rs     | 25 ++++++++++++++++++++++++
+ 3 files changed, 36 insertions(+), 1 deletion(-)
+
+diff --git a/crates/rnote-ui/data/ui/colorpicker.ui b/crates/rnote-ui/data/ui/colorpicker.ui
+index eff3fdd3..fa15610c 100644
+--- a/crates/rnote-ui/data/ui/colorpicker.ui
++++ b/crates/rnote-ui/data/ui/colorpicker.ui
+@@ -187,6 +187,16 @@
+             <style>
+               <class name="linked" />
+             </style>
++            <child>
++              <object class="GtkToggleButton" id="fullscreen_toggle">
++                <property name="icon_name">appwindow-fullscreen-symbolic</property>
++                <property name="tooltip_text" translatable="yes">Toggle Fullscreen</property>
++                <property name="action-name">win.fullscreen</property>
++                <style>
++                  <class name="flat" />
++                </style>
++              </object>
++            </child>
+             <child>
+               <object class="GtkButton" id="undo_button">
+                 <property name="sensitive">false</property>
+diff --git a/crates/rnote-ui/src/appwindow/actions.rs b/crates/rnote-ui/src/appwindow/actions.rs
+index 471f11e1..e584709b 100644
+--- a/crates/rnote-ui/src/appwindow/actions.rs
++++ b/crates/rnote-ui/src/appwindow/actions.rs
+@@ -33,7 +33,7 @@ impl RnAppWindow {
+     /// We can then either toggle the state through activating the action, or set the state explicitly through
+     /// `action.change_state(<request>)`
+     pub(crate) fn setup_actions(&self) {
+-        let action_fullscreen = gio::PropertyAction::new("fullscreen", self, "fullscreened");
++        let action_fullscreen = gio::PropertyAction::new("fullscreen", self, "rn-fullscreen");
+         self.add_action(&action_fullscreen);
+         let action_open_settings = gio::SimpleAction::new("open-settings", None);
+         self.add_action(&action_open_settings);
+diff --git a/crates/rnote-ui/src/appwindow/imp.rs b/crates/rnote-ui/src/appwindow/imp.rs
+index f3d521de..1726148b 100644
+--- a/crates/rnote-ui/src/appwindow/imp.rs
++++ b/crates/rnote-ui/src/appwindow/imp.rs
+@@ -31,6 +31,7 @@ pub(crate) struct RnAppWindow {
+     pub(crate) focus_mode: Cell<bool>,
+     pub(crate) devel_mode: Cell<bool>,
+     pub(crate) visual_debug: Cell<bool>,
++    pub(crate) fullscreened: Cell<bool>,
+ 
+     pub(crate) drawing_pad_controller: RefCell<Option<PadController>>,
+     pub(crate) autosave_source_id: RefCell<Option<glib::SourceId>>,
+@@ -70,6 +71,7 @@ impl Default for RnAppWindow {
+             focus_mode: Cell::new(false),
+             devel_mode: Cell::new(false),
+             visual_debug: Cell::new(false),
++            fullscreened: Cell::new(false),
+ 
+             drawing_pad_controller: RefCell::new(None),
+             autosave_source_id: RefCell::new(None),
+@@ -178,6 +180,9 @@ impl ObjectImpl for RnAppWindow {
+                 glib::ParamSpecBoolean::builder("visual-debug")
+                     .default_value(false)
+                     .build(),
++                glib::ParamSpecBoolean::builder("rn-fullscreen")
++                    .default_value(false)
++                    .build(),
+                 glib::ParamSpecBoolean::builder("save-in-progress")
+                     .default_value(false)
+                     .build(),
+@@ -200,6 +205,7 @@ impl ObjectImpl for RnAppWindow {
+             "focus-mode" => self.focus_mode.get().to_value(),
+             "devel-mode" => self.devel_mode.get().to_value(),
+             "visual-debug" => self.visual_debug.get().to_value(),
++            "rn-fullscreen" => self.fullscreened.get().to_value(),
+             "save-in-progress" => self.save_in_progress.get().to_value(),
+             _ => unimplemented!(),
+         }
+@@ -327,6 +333,25 @@ impl ObjectImpl for RnAppWindow {
+                     canvas.queue_draw();
+                 }
+             }
++            "rn-fullscreen" => {
++                let fullscreened = value
++                    .get::<bool>()
++                    .expect("The value needs to be of type `bool`");
++                self.fullscreened.replace(fullscreened);
++
++                if fullscreened {
++                    obj.fullscreen();
++                    // hide chrome except overlays so the overlay controls stay accessible
++                    self.main_header.get().set_visible(false);
++                    self.tabbar.get().set_visible(false);
++                    self.sidebar.get().set_visible(false);
++                } else {
++                    obj.unfullscreen();
++                    self.main_header.get().set_visible(true);
++                    self.tabbar.get().set_visible(true);
++                    self.sidebar.get().set_visible(true);
++                }
++            }
+             "save-in-progress" => {
+                 let save_in_progress = value
+                     .get::<bool>()
+-- 
+2.51.2
+

@@ -33,7 +33,7 @@ impl RnAppWindow {
     /// We can then either toggle the state through activating the action, or set the state explicitly through
     /// `action.change_state(<request>)`
     pub(crate) fn setup_actions(&self) {
-        let action_fullscreen = gio::PropertyAction::new("fullscreen", self, "fullscreened");
+        let action_fullscreen = gio::PropertyAction::new("fullscreen", self, "rn-fullscreen");
         self.add_action(&action_fullscreen);
         let action_open_settings = gio::SimpleAction::new("open-settings", None);
         self.add_action(&action_open_settings);

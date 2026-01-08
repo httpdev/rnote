@@ -188,6 +188,16 @@
               <class name="linked" />
             </style>
             <child>
+              <object class="GtkToggleButton" id="fullscreen_toggle">
+                <property name="icon_name">appwindow-fullscreen-symbolic</property>
+                <property name="tooltip_text" translatable="yes">Toggle Fullscreen</property>
+                <property name="action-name">win.fullscreen</property>
+                <style>
+                  <class name="flat" />
+                </style>
+              </object>
+            </child>
+            <child>
               <object class="GtkButton" id="undo_button">
                 <property name="sensitive">false</property>
                 <property name="icon_name">edit-undo-symbolic</property>
