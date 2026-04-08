@@ -11,6 +11,7 @@
     </a>
 </div>
 
+Note: This is a fork of Rnote with some UI improvements (fullscreen mode, single toolbar at top). Mostly vibe-coded.
 
 # Rnote
 
